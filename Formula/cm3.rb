@@ -2,7 +2,7 @@ class Cm3 < Formula
   desc "Critical Mass Modula-3 compiler and runtime"
   homepage "https://github.com/modula3/cm3"
   url "https://github.com/modula3/cm3/archive/refs/tags/d5.12.1.tar.gz"
-  sha256 "a6b160041a9e1ea7049b2c5b244d02e59f4d0dc665e0a2a15cc3ddd2495ea7e3"
+  sha256 "93f35ad32d1c7bd7059775f80196ee80f35ee3d9de9a903e3636f2f730b3f534"
   license :cannot_represent
 
   livecheck do
@@ -18,22 +18,22 @@ class Cm3 < Formula
   # Transpiled C++ sources of a native Darwin compiler: each asset's
   # CMakeLists.txt sets its own M3Target (ARM64_DARWIN or AMD64_DARWIN).
   #
-  # These assets sit on the d5.12.0 release but were generated in May 2026
-  # from the post-d5.12.0 tree, in which EXTENDED is 64 bits on every target
-  # except AMD64_LINUX (upstream f10c386). The d5.12.0 source still selects
-  # 128-bit EXTENDED for Darwin, which this compiler rejects ("LOOPHOLE:
-  # expression's size (64) differs from type's (128)"), so the source must be
-  # d5.12.1 or later. Upstream's own release build of the d5.12.1 tag
-  # (.github/workflows/make-release.yml, run 25555020859) uses exactly this
-  # pairing: the d5.12.0 Darwin bootstrap with the d5.12.1 source.
+  # Source and bootstrap are both d5.12.1. The tag was re-cut on 2026-11-28
+  # (commit b08d2d5, #1461), so the source archive's checksum changed from the
+  # one first pinned on 2026-10-14. The d5.12.1 bootstraps are built from this
+  # tag and include the #1426-#1429 fix for an intermittent heap hazard in the
+  # d5.12.0 bootstrap when it builds in parallel. Upstream's own
+  # .github/workflows/make-release.yml still pairs the d5.12.0 Darwin bootstrap
+  # with the d5.12.1 source for its distributions, but the release publishes
+  # d5.12.1 bootstraps, and the matching pair avoids that hazard here.
   resource "bootstrap" do
     on_arm do
-      url "https://github.com/modula3/cm3/releases/download/d5.12.0/cm3-boot-ARM64_DARWIN-d5.12.0.tar.xz"
-      sha256 "597d5a0ca1a91cfe9aee3ee25248d941f021e14d1e81495ab76ac562f5e42f57"
+      url "https://github.com/modula3/cm3/releases/download/d5.12.1/cm3-boot-ARM64_DARWIN-d5.12.1.tar.xz"
+      sha256 "a25c55cea26dc1700e0fb2c30f5fa35afefa21f2bd04e4a3aebbde5240862ae8"
     end
     on_intel do
-      url "https://github.com/modula3/cm3/releases/download/d5.12.0/cm3-boot-AMD64_DARWIN-d5.12.0.tar.xz"
-      sha256 "6a5c4960a2e51f3c18ce3f660193a4d672255df6debd467d3b86a5f9afbf071c"
+      url "https://github.com/modula3/cm3/releases/download/d5.12.1/cm3-boot-AMD64_DARWIN-d5.12.1.tar.xz"
+      sha256 "9b5f9fef96f90b65014adc4edb006ebfdf3042eb21f36980d1c5d0ef95988406"
     end
   end
 
@@ -54,12 +54,12 @@ class Cm3 < Formula
     system "cmake", "--build", boot_build
     system "cmake", "--install", boot_build
 
-    # cm3's per-target config names the ODBC libraries, but assumes they are
-    # on the default search path: ARM64_DARWIN uses -L/opt/homebrew/lib, and
-    # Darwin.common gives AMD64_DARWIN no -L at all. Homebrew's libiodbc is
-    # keg-only (it conflicts with unixodbc), so neither finds it. Override the
-    # entry at the end of the target's config; stage 2 installs that config
-    # into libexec/bin/config, so the installed compiler links ODBC programs.
+    # Darwin.common's configure_odbc probes /opt/homebrew/lib, /usr/local/lib
+    # and /opt/local/lib for libiodbc.dylib. Homebrew's libiodbc is keg-only
+    # (it conflicts with unixodbc), so none of those paths contains it. Append
+    # the override at the end of the target's config; stage 2 installs that
+    # config into libexec/bin/config, so the installed compiler links ODBC
+    # programs.
     (buildpath/"m3-sys/cminstall/src/config"/m3_target).append_lines <<~QUAKE
 
       % Homebrew override: keg-only libiodbc.
