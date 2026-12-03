@@ -1,0 +1,23 @@
+# https://editorconfig.org/
+#
+# Editors, and shfmt run with no flags, read this file. The [*.sh] section
+# mirrors the flags `brew style` passes to shfmt (Homebrew's style.rb:
+# --language-dialect bash --indent 2 --case-indent --block-next-line), so
+# formatting a script locally gives what the CI `syntax` job checks. If
+# `brew style .` starts reporting a shfmt diff that a plain `shfmt -d
+# scripts/` does not, Homebrew has changed its flags: update this section.
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+
+[*.sh]
+shell_variant = bash
+case_indent = true
+# In shfmt 3.15 this also puts a function's opening brace on its own line.
+block_next_line = true

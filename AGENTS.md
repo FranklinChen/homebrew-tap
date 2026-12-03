@@ -19,6 +19,8 @@ This is a Homebrew tap (`FranklinChen/tap`) containing custom formulae for softw
 - `scripts/check-formula-locally.sh`: runs `ci-build-formula.sh` on a workstation against the formula in this working tree. It copies the formula into Homebrew's own clone of the tap, runs the check, and restores the clone on exit.
 - `.github/workflows/tests.yml`: the CI workflow (see [Continuous Integration](#continuous-integration)).
 - `.github/dependabot.yml`: weekly Dependabot updates for the SHA-pinned GitHub Actions.
+- `.editorconfig`: editor settings, including the shfmt layout `brew style` enforces on `scripts/*.sh` (see [Continuous Integration](#continuous-integration)).
+- `.gitignore`: ignores `graft/`, Trail's regenerable local code map (`trail build`).
 
 ## Common Commands
 
@@ -43,6 +45,9 @@ brew audit --strict FranklinChen/tap/<formula>
 # formulae, plus shellcheck and shfmt over scripts/*.sh and actionlint over the
 # workflows (`brew style --fix .` applies the correctable fixes)
 brew style .
+
+# Format-check the scripts alone; shfmt reads its flags from .editorconfig
+shfmt -d scripts/
 
 # Check upstream for a newer version (uses the formula's `livecheck` block)
 brew livecheck FranklinChen/tap/<formula>
@@ -90,7 +95,7 @@ Design points a newcomer should know:
 - **macOS only; Apple Silicon on every run, Intel for `hugs` on demand.** The formulae are macOS ports (see below); there is no Linux job. Every formula builds on `macos-26` (arm64) on every run. Hugs exists to keep running on old hardware, so a separate `hugs-intel` job builds it on `macos-15-intel`, but only when the workflow is run manually (Actions tab, "Run workflow"): per <https://docs.brew.sh/Support-Tiers>, Intel macOS is Tier 3 and Homebrew no longer builds Intel bottles, so every dependency builds from source there, and Homebrew will stop running on Intel in or after September 2027. The other formulae's Intel code paths (`cm3`'s `on_intel` bootstrap) are untested.
 - **The tap checkout is the workspace.** `Homebrew/actions/setup-homebrew` fetches this repository at the triggering commit, moves it into `GITHUB_WORKSPACE`, and symlinks it into Homebrew's `Taps/` directory. So the build job needs no `actions/checkout`, and `FranklinChen/tap/<formula>` resolves to the commit under test.
 - **Actions are pinned by commit SHA** with the version in a trailing comment, as `brew tap-new` generates them, and Dependabot proposes updates weekly. When editing the workflow by hand, look up the latest release of each action at edit time and pin its SHA; never copy a version from memory.
-- **Every shell script under `scripts/` must pass shellcheck and shfmt as `brew style .` runs them**, and the workflow must pass actionlint; the `syntax` job enforces all three through `brew style`.
+- **Every shell script under `scripts/` must pass shellcheck and shfmt as `brew style .` runs them**, and the workflow must pass actionlint; the `syntax` job enforces all three through `brew style`. Homebrew chooses the shfmt flags, and the runner always gets the newest Homebrew, so the rules can change with no commit here: on 2026-12-02 Homebrew began running shfmt with `--block-next-line`, which in shfmt 3.15 also moves function braces to their own line (`f()` then `{`), and the next run failed on an unchanged script. `.editorconfig` mirrors the current flags so editors and a bare `shfmt` agree with CI; when `brew style .` reports a shfmt diff that `shfmt -d scripts/` does not, update it to match `run_shfmt!` in Homebrew's `Library/Homebrew/style.rb`.
 
 The README carries the workflow's status badge.
 
