@@ -43,7 +43,8 @@ fi
 # Undo exactly the one file this script writes, nothing else: check a tracked
 # formula out again, or remove one the clone does not have.
 readonly target="${tap}/Formula/${name}.rb"
-restore() {
+restore()
+{
   if git -C "${tap}" ls-files --error-unmatch "Formula/${name}.rb" >/dev/null 2>&1
   then
     git -C "${tap}" checkout -q -- "Formula/${name}.rb"
