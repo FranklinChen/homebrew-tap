@@ -14,6 +14,7 @@ This is a Homebrew tap (`FranklinChen/tap`) containing custom formulae for softw
   - `hugs.rb`: Hugs98+ Haskell implementation (head-only, from personal fork `FranklinChen/hugs98-plus-Sep2006`)
   - `sather.rb`: GNU Sather compiler (source build, depends on bdw-gc; wrapper sets SATHER_HOME)
   - `unicon.rb`: Unicon compiler (Icon descendant; conflicts with the icon formula)
+  - `gcc-m2.rb`: GNU Modula-2, as a GCC with only the C, C++ and Modula-2 front ends (whole tree in `libexec`, only `gm2` linked, so it coexists with core's `gcc`)
   - `camllight.rb`: Caml Light bytecode ML system (head-only, from personal fork `FranklinChen/camllight`; wrappers bake LIBDIR in at build time)
 - `scripts/ci-build-formula.sh`: builds one formula from source (adding `--HEAD` for head-only formulae), then runs `brew test`, `brew linkage --test` and `brew audit --strict` on it. CI runs it once per formula; locally it works the same but refuses a formula that is already installed (the script says why).
 - `scripts/check-formula-locally.sh`: runs `ci-build-formula.sh` on a workstation against the formula in this working tree. It copies the formula into Homebrew's own clone of the tap, runs the check, and restores the clone on exit.
@@ -65,8 +66,8 @@ Homebrew refuses to build or audit anything when the installed Command Line Tool
 - Reference other formulae's paths with `formula_opt_bin("x")`/`formula_opt_prefix("x")`, not `Formula["x"].opt_bin`; `brew style` enforces this (`Homebrew/FormulaPathMethods`).
 - Declare plain dependencies, not options (`:recommended`/`:optional`): a package's own configure script usually autodetects libraries whatever the option says, so an option cannot really turn a feature off. Homebrew's superenv already puts every dependency's `bin` on `PATH` and the non-keg-only ones' headers and libraries on the search paths, so set `CPPFLAGS`/`LDFLAGS` by hand only for a keg-only dependency or a build that ignores the environment. Where a build silently skips a feature whose library it cannot find (as hugs's bundled packages do), make `test do` use the feature, not check that its files exist: a skipped hugs package still installs its sources, so only importing it proves it built.
 - Head-only formulae (like `hugs`) require `--HEAD` for installation; versioned formulae (like `f2c`) do not.
-- Versioned formulae (`cm3`, `f2c`, `unicon`) carry a `livecheck` block so `brew livecheck` can detect new upstream releases. Head-only formulae have nothing to check.
-- License stanzas use an SPDX expression where one fits (`unicon`, `sather`, `f2c`, `camllight`), otherwise `license :cannot_represent` (`cm3`), otherwise no stanza (`hugs`). Decide an SPDX match against the template in `spdx/license-list-XML`, whose `<alt>` and `<optional>` markup defines which wording may vary, not by eye. A comment beside the stanza, or where it would go, records the evidence for each formula's choice.
+- Versioned formulae (`cm3`, `f2c`, `gcc-m2`, `unicon`) carry a `livecheck` block so `brew livecheck` can detect new upstream releases. Head-only formulae have nothing to check.
+- License stanzas use an SPDX expression where one fits (`unicon`, `sather`, `f2c`, `gcc-m2`, `camllight`), otherwise `license :cannot_represent` (`cm3`), otherwise no stanza (`hugs`). Decide an SPDX match against the template in `spdx/license-list-XML`, whose `<alt>` and `<optional>` markup defines which wording may vary, not by eye. A comment beside the stanza, or where it would go, records the evidence for each formula's choice.
 - Every formula must have a corresponding section in `README.md` documenting what the software is, the install command, and a brief history.
 - Every formula must have update instructions in the "Updating Formulae" section below.
 
@@ -91,7 +92,7 @@ Design points a newcomer should know:
 - **`fail-fast: false`.** One broken formula must not cancel the jobs that would show the others still work.
 - **Concurrency.** A newer push to a pull request cancels that PR's running checks; runs on `master` and scheduled runs always finish. This matters because a free account gets few concurrent macOS runners, shared across all its repositories, and every run needs one per formula.
 - **Only the `syntax` job saves the arm64 RubyGems cache.** Build jobs install fewer gem groups, and `actions/cache` never overwrites an existing key, so a build job saving first would leave a cache the `syntax` job has to refill on every run. Build jobs use `actions/cache/restore`. Keys include `runner.arch`, because native gem extensions are per architecture; `hugs-intel` saves its own Intel cache.
-- **Timeouts.** `build` has `timeout-minutes: 120` and `hugs-intel` 180: safety caps far above a normal build (cm3, the slowest, takes about 10 minutes locally), so a hung build cannot hold a macOS runner for GitHub's default six hours.
+- **Timeouts.** `build` has `timeout-minutes: 120` and `hugs-intel` 180: safety caps above a normal build, so a hung build cannot hold a macOS runner for GitHub's default six hours. `gcc-m2` is by far the slowest: on 2026-12-19 its check took 19 minutes on a 16-core Mac, using 98 minutes of CPU time, and a hosted runner has far fewer cores. If it nears the cap, raise the cap rather than trim the checks.
 - **macOS only; Apple Silicon on every run, Intel for `hugs` on demand.** The formulae are macOS ports (see below); there is no Linux job. Every formula builds on `macos-26` (arm64) on every run. Hugs exists to keep running on old hardware, so a separate `hugs-intel` job builds it on `macos-15-intel`, but only when the workflow is run manually (Actions tab, "Run workflow"): per <https://docs.brew.sh/Support-Tiers>, Intel macOS is Tier 3 and Homebrew no longer builds Intel bottles, so every dependency builds from source there, and Homebrew will stop running on Intel in or after September 2027. The other formulae's Intel code paths (`cm3`'s `on_intel` bootstrap) are untested.
 - **The tap checkout is the workspace.** `Homebrew/actions/setup-homebrew` fetches this repository at the triggering commit, moves it into `GITHUB_WORKSPACE`, and symlinks it into Homebrew's `Taps/` directory. So the build job needs no `actions/checkout`, and `FranklinChen/tap/<formula>` resolves to the commit under test.
 - **Actions are pinned by commit SHA** with the version in a trailing comment, as `brew tap-new` generates them, and Dependabot proposes updates weekly. When editing the workflow by hand, look up the latest release of each action at edit time and pin its SHA; never copy a version from memory.
@@ -147,6 +148,15 @@ Upstream releases are at <https://github.com/uniconproject/unicon/releases>.
 
 1. **`url`**: replace the tag (e.g. `13.2` to `13.3`).
 2. **`sha256`**: recompute for the new archive.
+
+### gcc-m2.rb
+
+Exists only because Homebrew core's `gcc` builds Modula-2 on Linux but not macOS. First check whether core's [`gcc.rb`](https://github.com/Homebrew/homebrew-core/blob/HEAD/Formula/g/gcc.rb) still has `languages << "m2" unless OS.mac?`; if core builds it on macOS again, retire this formula, since both would link `gm2`.
+
+1. **Follow core's version**, not GCC's newest: the Darwin patch comes from core. Copy `url`, `mirror` and `sha256`.
+2. **`patch`**: use core's `Patches/gcc/gcc-<version>.diff`, pinned to the homebrew-core commit that last changed it (`gh api 'repos/Homebrew/homebrew-core/commits?path=Patches/gcc/gcc-<version>.diff&per_page=1' --jq '.[0].sha'`), and recompute its `sha256`.
+3. **Compare the configure arguments** with core's for changes the new version needs.
+4. **The `inreplace` on `gcc/m2/Make-lang.in` must still work.** It pads the header of the `m2rte` plugin. Without it Homebrew cannot rewrite the plugin's install name, and `brew install` reports "Failed to fix install linkage" and exits nonzero although the compiler works. After a build, `otool -D` on `m2rte.dylib` must print an absolute path, not a bare `m2rte.dylib`.
 
 ### camllight.rb
 

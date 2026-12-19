@@ -66,8 +66,8 @@ jobs:
   build:
     needs: discover
     runs-on: macos-26
-    # A safety cap well above any expected build (cm3 takes about 10 minutes
-    # locally), so a hung build cannot hold a macOS runner for six hours.
+    # A safety cap, so a hung build cannot hold a macOS runner for six hours.
+    # gcc-m2 is the slowest by far (see AGENTS.md, Continuous Integration).
     timeout-minutes: 120
     strategy:
       fail-fast: false

@@ -52,6 +52,22 @@ Modula-3 was designed in the late 1980s by Luca Cardelli, Jim Donahue, Mick Jord
 
 DEC SRC produced the first compiler (SRC Modula-3) and a rich set of libraries including the Trestle window toolkit and FormsVBT GUI builder. After DEC was acquired by Compaq and then Hewlett-Packard, the compiler was maintained as "Critical Mass Modula-3" (CM3) by a community that included several of the original DEC SRC engineers. The project went through periods of dormancy but was revived on GitHub, with release d5.12.0 appearing in March 2026, native macOS bootstraps for Apple Silicon and Intel added in May 2026, d5.12.1 released in November 2026, and d5.12.4 released in December 2026.
 
+## GNU Modula-2
+
+[GNU Modula-2](https://gcc.gnu.org/onlinedocs/gm2/) (`gm2`) is the Modula-2 front end of the [GNU Compiler Collection](https://gcc.gnu.org/). It supports the dialects of the second, third and fourth editions of Niklaus Wirth's *Programming in Modula-2* (PIM2, PIM3 and PIM4) and ISO Modula-2, with both the PIM and the ISO libraries.
+
+```console
+$ brew install FranklinChen/tap/gcc-m2
+```
+
+**Note:** This builds GCC from source, which takes a while. Only `gm2` is linked into Homebrew's `bin`; the rest of this GCC stays private to the formula, so it can be installed alongside Homebrew's own `gcc`.
+
+### History
+
+Niklaus Wirth designed [Modula-2](https://en.wikipedia.org/wiki/Modula-2) as the successor to Pascal; Modula-3 (see [CM3](#cm3)) later built on it. GNU Modula-2 was developed outside GCC for years before [GCC 13](https://gcc.gnu.org/gcc-13/changes.html) added it as a supported language.
+
+Homebrew's own `gcc` formula gained Modula-2 [in July 2024](https://github.com/Homebrew/homebrew-core/pull/177143), but now [builds it only on Linux](https://github.com/Homebrew/homebrew-core/pull/296036), because Homebrew could not reliably relocate the compiler's run-time checking plugin on macOS. The formula in this tap fixes how that plugin is linked.
+
 ## Sather
 
 [GNU Sather](https://www.gnu.org/software/sather/) is an object-oriented language similar to Eiffel, designed to be simple, efficient, and safe. It compiles to C as an intermediate step. The compiler requires the [Boehm garbage collector](https://www.hboehm.info/gc/).
