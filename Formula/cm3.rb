@@ -1,8 +1,8 @@
 class Cm3 < Formula
   desc "Critical Mass Modula-3 compiler and runtime"
   homepage "https://github.com/modula3/cm3"
-  url "https://github.com/modula3/cm3/archive/refs/tags/d5.12.1.tar.gz"
-  sha256 "93f35ad32d1c7bd7059775f80196ee80f35ee3d9de9a903e3636f2f730b3f534"
+  url "https://github.com/modula3/cm3/archive/refs/tags/d5.12.4.tar.gz"
+  sha256 "4ff947888b3022865a636a1817af6939db78e2fc32a1e83a6574bed5527477eb"
   license :cannot_represent
 
   livecheck do
@@ -18,22 +18,22 @@ class Cm3 < Formula
   # Transpiled C++ sources of a native Darwin compiler: each asset's
   # CMakeLists.txt sets its own M3Target (ARM64_DARWIN or AMD64_DARWIN).
   #
-  # Source and bootstrap are both d5.12.1. The tag was re-cut on 2026-11-28
-  # (commit b08d2d5, #1461), so the source archive's checksum changed from the
-  # one first pinned on 2026-10-14. The d5.12.1 bootstraps are built from this
-  # tag and include the #1426-#1429 fix for an intermittent heap hazard in the
-  # d5.12.0 bootstrap when it builds in parallel. Upstream's own
-  # .github/workflows/make-release.yml still pairs the d5.12.0 Darwin bootstrap
-  # with the d5.12.1 source for its distributions, but the release publishes
-  # d5.12.1 bootstraps, and the matching pair avoids that hazard here.
+  # Source and bootstrap are both d5.12.4. Upstream's
+  # .github/workflows/make-release.yml at this tag pairs the d5.12.3
+  # Darwin bootstrap with the d5.12.4 source, and the release notes say
+  # the d5.12.3 bootstraps build d5.12.4. The release nevertheless
+  # publishes d5.12.4 bootstraps built from this tag, upstream's verify
+  # job installs each distribution from its own bootstrap before
+  # publishing, and this formula uses the matching pair, as it did for
+  # d5.12.1.
   resource "bootstrap" do
     on_arm do
-      url "https://github.com/modula3/cm3/releases/download/d5.12.1/cm3-boot-ARM64_DARWIN-d5.12.1.tar.xz"
-      sha256 "a25c55cea26dc1700e0fb2c30f5fa35afefa21f2bd04e4a3aebbde5240862ae8"
+      url "https://github.com/modula3/cm3/releases/download/d5.12.4/cm3-boot-ARM64_DARWIN-d5.12.4.tar.xz"
+      sha256 "3eff385da765fa31084ccc655c4e240f0676670db38a87e5206a22b0aefe45bd"
     end
     on_intel do
-      url "https://github.com/modula3/cm3/releases/download/d5.12.1/cm3-boot-AMD64_DARWIN-d5.12.1.tar.xz"
-      sha256 "9b5f9fef96f90b65014adc4edb006ebfdf3042eb21f36980d1c5d0ef95988406"
+      url "https://github.com/modula3/cm3/releases/download/d5.12.4/cm3-boot-AMD64_DARWIN-d5.12.4.tar.xz"
+      sha256 "502959e894b8e2050bd406d003f1a6ebc3ac4c2716f6eada3dc765596545c110"
     end
   end
 

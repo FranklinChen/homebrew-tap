@@ -124,7 +124,7 @@ Upstream is at <https://github.com/modula3/cm3>. The source and the bootstrap co
 
 **The bootstrap must be compatible with the source.** An older bootstrap compiling newer source is the normal pattern; the reverse can fail. The comment on the `bootstrap` resource records why the current pins pair as they do, where upstream builds the same pairing, and why the formula deliberately differs when it does. Before bumping either, check which bootstrap upstream's `.github/workflows/make-release.yml` uses at the new tag, then run `scripts/check-formula-locally.sh cm3`.
 
-**ODBC needs an explicit library path.** `install` appends a `SYSTEM_LIBS{"ODBC"}` override for keg-only `libiodbc` to the target's config (the comment there explains why). Without it, stage 2 stops at `ld: library 'iodbc' not found` while linking `m3odbc`. Re-check it on a bump, since upstream may fix the path.
+**ODBC needs an explicit library path.** `install` appends a `SYSTEM_LIBS{"ODBC"}` override for keg-only `libiodbc` to the target's config (the comment there explains why). Without it, the build still succeeds but has no ODBC support: upstream's `configure_odbc` (in `Darwin.common`) does not find the keg-only library, so `m3-db/odbc` builds nothing and `m3-db/db` uses a stub. After a bump, confirm that the installed `libm3odbc` links `libiodbc` (`otool -L`).
 
 ### f2c.rb
 
