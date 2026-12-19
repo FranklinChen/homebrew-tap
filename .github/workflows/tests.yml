@@ -15,9 +15,10 @@ permissions:
   contents: read
 
 # A newer push to the same pull request supersedes the running checks. Runs on
-# master and scheduled runs always finish.
+# master and scheduled runs always finish: each is its own group, because a
+# shared group would drop a queued run whenever a newer one arrived.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
@@ -56,11 +57,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Full history, so the base commit below is there to compare with.
+          fetch-depth: 0
 
+      - name: Test the formula selection
+        run: scripts/test-ci-list-formulae.sh
+
+      # BASE is empty on weekly and manual runs, which build everything.
       - name: List formulae
         id: list
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          formulae="$(jq -nc '$ARGS.positional | map(ltrimstr("Formula/") | rtrimstr(".rb"))' --args Formula/*.rb)"
+          formulae="$(scripts/ci-list-formulae.sh "${BASE}")"
           echo "formulae=${formulae}" >> "${GITHUB_OUTPUT}"
 
   build:
@@ -68,7 +77,7 @@ jobs:
     runs-on: macos-26
     # A safety cap, so a hung build cannot hold a macOS runner for six hours.
     # gcc-m2 is the slowest by far (see AGENTS.md, Continuous Integration).
-    timeout-minutes: 120
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
