@@ -15,6 +15,7 @@ This is a Homebrew tap (`FranklinChen/tap`) containing custom formulae for softw
   - `sather.rb`: GNU Sather compiler (source build, depends on bdw-gc; wrapper sets SATHER_HOME)
   - `unicon.rb`: Unicon compiler (Icon descendant; conflicts with the icon formula)
   - `gcc-m2.rb`: GNU Modula-2, as a GCC with only the C, C++ and Modula-2 front ends (whole tree in `libexec`, only `gm2` linked, so it coexists with core's `gcc`)
+  - `pclu.rb`: Portable CLU compiler (tree in `libexec`, wrappers set CLUHOME; conflicts with the putty and plink1 formulae over `plink`)
   - `camllight.rb`: Caml Light bytecode ML system (head-only, from personal fork `FranklinChen/camllight`; wrappers bake LIBDIR in at build time)
 - `scripts/ci-build-formula.sh`: builds one formula from source (adding `--HEAD` for head-only formulae), then runs `brew test`, `brew linkage --test` and `brew audit --strict` on it. CI runs it once per formula; locally it works the same but refuses a formula that is already installed (the script says why).
 - `scripts/ci-list-formulae.sh`: prints the formulae a CI run should build, leaving out slow ones that did not change. `scripts/test-ci-list-formulae.sh` tests it; run that after editing it.
@@ -67,8 +68,8 @@ Homebrew refuses to build or audit anything when the installed Command Line Tool
 - Reference other formulae's paths with `formula_opt_bin("x")`/`formula_opt_prefix("x")`, not `Formula["x"].opt_bin`; `brew style` enforces this (`Homebrew/FormulaPathMethods`).
 - Declare plain dependencies, not options (`:recommended`/`:optional`): a package's own configure script usually autodetects libraries whatever the option says, so an option cannot really turn a feature off. Homebrew's superenv already puts every dependency's `bin` on `PATH` and the non-keg-only ones' headers and libraries on the search paths, so set `CPPFLAGS`/`LDFLAGS` by hand only for a keg-only dependency or a build that ignores the environment. Where a build silently skips a feature whose library it cannot find (as hugs's bundled packages do), make `test do` use the feature, not check that its files exist: a skipped hugs package still installs its sources, so only importing it proves it built.
 - Head-only formulae (like `hugs`) require `--HEAD` for installation; versioned formulae (like `f2c`) do not.
-- Versioned formulae (`cm3`, `f2c`, `gcc-m2`, `unicon`) carry a `livecheck` block so `brew livecheck` can detect new upstream releases. Head-only formulae have nothing to check.
-- License stanzas use an SPDX expression where one fits (`unicon`, `sather`, `f2c`, `gcc-m2`, `camllight`), otherwise `license :cannot_represent` (`cm3`), otherwise no stanza (`hugs`). Decide an SPDX match against the template in `spdx/license-list-XML`, whose `<alt>` and `<optional>` markup defines which wording may vary, not by eye. A comment beside the stanza, or where it would go, records the evidence for each formula's choice.
+- Versioned formulae (`cm3`, `f2c`, `gcc-m2`, `pclu`, `unicon`) carry a `livecheck` block so `brew livecheck` can detect new upstream releases. Head-only formulae have nothing to check.
+- License stanzas use an SPDX expression where one fits (`unicon`, `sather`, `f2c`, `gcc-m2`, `camllight`), otherwise `license :cannot_represent` (`cm3`, `pclu`), otherwise no stanza (`hugs`). Decide an SPDX match against the template in `spdx/license-list-XML`, whose `<alt>` and `<optional>` markup defines which wording may vary, not by eye. A comment beside the stanza, or where it would go, records the evidence for each formula's choice.
 - Every formula must have a corresponding section in `README.md` documenting what the software is, the install command, and a brief history.
 - Every formula must have update instructions in the "Updating Formulae" section below.
 
@@ -108,7 +109,7 @@ Every package here predates Apple Silicon and most predate macOS, so the formula
 
 - **Re-signing Mach-O binaries.** `cm3` and `unicon` both run `codesign -fs -` over their installed binaries at the end of `install`. Their build steps rewrite the executables after linking (cm3's backend relinks; unicon's `patchstr` embeds install paths), which invalidates the linker's ad-hoc code signature; an invalid signature makes macOS `SIGKILL` the binary on launch. The loop skips symlinks and non-Mach-O files, detected via `file -b`.
 - **Replacing a compiler during its own build.** `cm3` also patches concierge to copy each rebuilt compiler to a fresh file and atomically replace the installed executable between self-build passes. Overwriting it in place can leave macOS's kernel signature cache stale and cause `SIGKILL` on its next launch, even if `codesign --verify` succeeds on disk. End-of-install signing is too late for this handoff. See [Apple's update guidance](https://developer.apple.com/documentation/security/updating-mac-software).
-- **Baking the prefix in, or wrapping.** Homebrew installs into a versioned Cellar directory that is symlinked into the prefix, which breaks programs that locate their own runtime by path. Four solutions appear here: `cm3` installs its whole tree into `libexec`, because it finds `cm3.cfg` beside its own executable, and wraps each program from `bin` with `write_exec_script`; `camllight` bakes `LIBDIR` into its wrapper scripts at build time, so `LIBDIR` must be set on the `world` step, not just `install`; `sather` installs its runtime tree into `libexec` and ships a `bin/sacomp` shell wrapper that exports `SATHER_HOME`; `unicon` rewrites self-executing `icode` programs into wrappers that `exec iconx` with an absolute path, because icode cannot be read back through the Cellar symlink.
+- **Baking the prefix in, or wrapping.** Homebrew installs into a versioned Cellar directory that is symlinked into the prefix, which breaks programs that locate their own runtime by path. Four solutions appear here: `cm3` installs its whole tree into `libexec`, because it finds `cm3.cfg` beside its own executable, and wraps each program from `bin` with `write_exec_script`; `camllight` bakes `LIBDIR` into its wrapper scripts at build time, so `LIBDIR` must be set on the `world` step, not just `install`; `sather` installs its runtime tree into `libexec` and ships a `bin/sacomp` shell wrapper that exports `SATHER_HOME` (`pclu` does the same with `CLUHOME`); `unicon` rewrites self-executing `icode` programs into wrappers that `exec iconx` with an absolute path, because icode cannot be read back through the Cellar symlink.
 - **`inreplace` for Linux-isms.** `sather` is the heaviest example: it patches its `Makefile` and headers to swap `/lib/cpp` for `cc -E`, drop the missing `<values.h>`, and replace `echo -n` with `printf` (macOS `/bin/sh` `echo` has no `-n`). When a source build assumes GNU/Linux, prefer `inreplace` over carrying patch files.
 - **Old-C warning suppression** (see Formula Conventions above) is the fourth recurring fix.
 - **Distrust a package's Makefile rules for regenerating itself.** A Makefile that remakes `configure` from file timestamps and re-runs it without the original arguments silently moves the install to `/usr/local`; `make -o configure` marks it up to date. The hugs fork had this defect and now reconfigures through `config.status --recheck`.
@@ -159,6 +160,16 @@ Exists only because Homebrew core's `gcc` builds Modula-2 on Linux but not macOS
 2. **`patch`**: use core's `Patches/gcc/gcc-<version>.diff`, pinned to the homebrew-core commit that last changed it (`gh api 'repos/Homebrew/homebrew-core/commits?path=Patches/gcc/gcc-<version>.diff&per_page=1' --jq '.[0].sha'`), and recompute its `sha256`.
 3. **Compare the configure arguments** with core's for changes the new version needs.
 4. **The `inreplace` on `gcc/m2/Make-lang.in` must still work.** It pads the header of the `m2rte` plugin. Without it Homebrew cannot rewrite the plugin's install name, and `brew install` reports "Failed to fix install linkage" and exits nonzero although the compiler works. After a build, `otool -D` on `m2rte.dylib` must print an absolute path, not a bare `m2rte.dylib`.
+
+### pclu.rb
+
+Upstream releases are at <https://github.com/OpenCLU/pclu/releases>.
+
+1. **`url`**: replace the tag (e.g. `pclu-3.7.3`), and recompute the `sha256`.
+2. **The `inreplace` edits**: each fails the build if its text is gone, so drop the ones upstream has made unnecessary. The comments explain them.
+3. **Installed files**: compare with `INSTALL_FILES` in upstream's `Makefile`.
+
+For a stronger check than the formula's test, have the compiler rebuild itself as upstream's `README.md` describes: the C files in `code/cmp` must come out unchanged.
 
 ### camllight.rb
 

@@ -68,6 +68,29 @@ Niklaus Wirth designed [Modula-2](https://en.wikipedia.org/wiki/Modula-2) as the
 
 Homebrew's own `gcc` formula gained Modula-2 [in July 2024](https://github.com/Homebrew/homebrew-core/pull/177143), but now [builds it only on Linux](https://github.com/Homebrew/homebrew-core/pull/296036), because Homebrew could not reliably relocate the compiler's run-time checking plugin on macOS. The formula in this tap fixes how that plugin is linked.
 
+## Portable CLU
+
+[Portable CLU](https://github.com/OpenCLU/pclu) (`pclu`) compiles [CLU](https://en.wikipedia.org/wiki/CLU_(programming_language)) to C. This also installs `plink`, which links CLU programs, and `cludent`, which indents CLU source.
+
+```console
+$ brew install FranklinChen/tap/pclu
+```
+
+Compiling and linking are separate steps:
+
+```console
+$ pclu -spec hello -opt -compile hello
+$ plink -opt -o hello hello.o
+```
+
+For the Emacs mode, add `(load-file "/opt/homebrew/opt/pclu/libexec/elisp/setup.el")` to your Emacs configuration.
+
+**Note:** Homebrew's `putty` and `plink1` also install a `plink`, so they cannot be linked at the same time as this. The CLU debugger (`plink -debug`) is not included.
+
+### History
+
+Barbara Liskov and her students at MIT designed CLU in the 1970s. It introduced or popularized abstract data types (its "clusters"), iterators and checked exception handling. Portable CLU is MIT's compiler that generates C; its last MIT release, 3.7, dates from 2016. Valery Ushakov later repaired and modernized it, and [OpenCLU](https://github.com/OpenCLU/pclu) continues from that work. The formula in this tap adds small fixes to build it on macOS.
+
 ## Sather
 
 [GNU Sather](https://www.gnu.org/software/sather/) is an object-oriented language similar to Eiffel, designed to be simple, efficient, and safe. It compiles to C as an intermediate step. The compiler requires the [Boehm garbage collector](https://www.hboehm.info/gc/).
